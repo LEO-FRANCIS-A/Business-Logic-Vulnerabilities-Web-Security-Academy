@@ -1,6 +1,10 @@
 # Business Logic Vulnerabilities
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/Focus-Business%20Logic%20Security-blue?style=for-the-badge](https://img.shields.io/badge/Focus-Business%20Logic%20Security-blue?style=for-the-badge)" />   \<img src="[https://img.shields.io/badge/Platform-Code%20Security%20Lab-orange?style=for-the-badge](https://img.shields.io/badge/Platform-Code%20Security%20Lab-orange?style=for-the-badge)" />   \<img src="[https://img.shields.io/badge/Status-In%20Progress-yellow?style=for-the-badge](https://img.shields.io/badge/Status-In%20Progress-yellow?style=for-the-badge)" /> \</p>
+<p align="center">   
+    <img src="[https://img.shields.io/badge/Focus-Business%20Logic%20Security-blue?style=for-the-badge](https://img.shields.io/badge/Focus-Business%20Logic%20Security-blue?style=for-the-badge)" >   
+    <img src="[https://img.shields.io/badge/Platform-Code%20Security%20Lab-orange?style=for-the-badge](https://img.shields.io/badge/Platform-Code%20Security%20Lab-orange?style=for-the-badge)" >   
+    <img src="[https://img.shields.io/badge/Status-In%20Progress-yellow?style=for-the-badge](https://img.shields.io/badge/Status-In%20Progress-yellow?style=for-the-badge)" > 
+</p>
 
 ## 📌 About
 
