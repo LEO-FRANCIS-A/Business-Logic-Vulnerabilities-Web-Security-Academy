@@ -1,27 +1,94 @@
-# Business Logic Vulnerabilities
+# ⚙️ Business Logic Vulnerabilities
 
-<p align="center">   
-    <img src="[https://img.shields.io/badge/Focus-Business%20Logic%20Security-blue?style=for-the-badge](https://img.shields.io/badge/Focus-Business%20Logic%20Security-blue?style=for-the-badge)" >   
-    <img src="[https://img.shields.io/badge/Platform-Code%20Security%20Lab-orange?style=for-the-badge](https://img.shields.io/badge/Platform-Code%20Security%20Lab-orange?style=for-the-badge)" >   
-    <img src="[https://img.shields.io/badge/Status-In%20Progress-yellow?style=for-the-badge](https://img.shields.io/badge/Status-In%20Progress-yellow?style=for-the-badge)" > 
+<p align="center">
+  <img src="https://img.shields.io/badge/Focus-Business%20Logic%20Security-blue?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Platform-PortSwigger%20Web%20Security%20Academy-orange?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Status-In%20Progress-yellow?style=for-the-badge">
 </p>
 
-## 📌 About
+## 📌 About This Repository
 
-This repository documents my hands-on learning and practical exploration of **Business Logic Vulnerabilities** through Code Security Lab.
+This repository documents my hands-on learning and practical exploration of **Business Logic Vulnerabilities** through [PortSwigger Web Security Academy](https://portswigger.net/web-security).
 
-Business logic vulnerabilities occur when an application's intended functionality or workflow can be manipulated in unintended ways, allowing attackers to bypass restrictions, abuse legitimate features, or perform unauthorized actions.
+The primary objective is to understand how application logic works, explore different vulnerability scenarios, and develop practical skills through security labs.
 
-The objective of this repository is to understand how these vulnerabilities arise, identify weaknesses in application workflows, explore exploitation techniques, and study effective mitigation strategies.
+This repository is organized into three main sections:
 
-## 🎯 Learning Objectives
+- **Concepts:** Theoretical knowledge, fundamental concepts, and prerequisite topics required to understand different vulnerabilities.
+- **Labs:** Practical PortSwigger lab walkthroughs, exploitation methodologies, proof of concepts, and observations.
+- **Prevention:** Security practices and defensive techniques for preventing business logic vulnerabilities.
 
-- Understand the fundamentals of business logic vulnerabilities.
-- Identify flaws in application workflows and business rules.
-- Analyze how legitimate application features can be abused.
-- Explore practical exploitation techniques through security labs.
-- Understand the impact of business logic flaws.
-- Learn secure implementation and prevention strategies.
+The repository serves as a structured learning resource, connecting theoretical concepts with practical security testing.
+
+---
+
+## 📊 Learning Progress
+
+| Metric | Progress |
+|:---|:---:|
+| Total Labs Completed | 02 |
+| Apprentice | 02 |
+| Practitioner | 00 |
+| Expert | 00 |
+| Overall Status | 🟡 In Progress |
+
+---
+
+## 📚 Concepts & Knowledge Base
+
+This section contains the theoretical knowledge and prerequisite concepts associated with Business Logic Vulnerabilities.
+
+Each concept is documented separately to maintain organized and interconnected learning materials.
+
+| # | Concept | Description |
+|:---:|---|---|
+| 01 | [What Are Business Logic Vulnerabilities?](Concepts/01-What-Are-Business-Logic-Vulnerabilities.md) | Fundamentals and introduction |
+| 02 | [How Do Business Logic Vulnerabilities Arise?](Concepts/02-How-Do-Business-Logic-Vulnerabilities-Arise.md) | Causes and developer assumptions |
+| 03 | [Impact of Business Logic Vulnerabilities](Concepts/03-Impact-of-Business-Logic-Vulnerabilities.md) | Security and business impact |
+| 04 | [How to Prevent Business Logic Vulnerabilities](Concepts/04-How-to-Prevent-Business-Logic-Vulnerabilities.md) | Prevention and secure development practices |
+
+> 📖 **Explore:** [Concepts Directory](Concepts/)
+
+---
+
+## 🧪 Practical Labs
+
+This section contains hands-on exercises from PortSwigger Web Security Academy.
+
+Each lab has a dedicated directory containing its detailed walkthrough, exploitation methodology, HTTP requests, proof of concepts, and supporting screenshots.
+
+| No. | Lab | Difficulty | Status |
+|:---:|---|:---:|:---:|
+| 01 | [Excessive trust in client-side controls](Labs/Lab%20-%2001/README.md) | 🟢 Apprentice | ✅ Solved |
+| 02 | [High-level logic vulnerability](Labs/Lab%20-%2002/README.md) | 🟢 Apprentice | ✅ Solved |
+
+> 🔬 **Explore:** [Complete Lab Directory](Labs/README.md)
+
+---
+
+## 🛡️ Prevention & Security Practices
+
+Understanding how to identify and exploit vulnerabilities is only one part of application security.
+
+This repository also covers defensive approaches, secure development practices, and techniques for preventing business logic flaws.
+
+For detailed explanations, refer to:
+
+**[How to Prevent Business Logic Vulnerabilities](Concepts/04-How-to-Prevent-Business-Logic-Vulnerabilities.md)**
+
+---
+
+## 🛠️ Tools & Technologies
+
+| Tool | Purpose |
+|---|---|
+| Burp Suite | HTTP request interception and manipulation |
+| Browser Developer Tools | Client-side application inspection |
+| PortSwigger Web Security Academy | Practical security training |
+| GitHub | Lab documentation and version control |
+| Obsidian | Knowledge organization and interconnected notes |
+
+---
 
 ## 📂 Repository Structure
 
@@ -30,52 +97,32 @@ Business-Logic-Vulnerabilities/
 │
 ├── README.md
 │
-├── Business-Logic-Labs/
-│   ├── Lab-01/
-│   │   ├── README.md
-│   │   └── screenshots/
-│   │
-│   ├── Lab-02/
-│   │   ├── README.md
-│   │   └── screenshots/
-│   │
-│   └── ...
+├── Concepts/
+│   ├── 01-What-Are-Business-Logic-Vulnerabilities.md
+│   ├── 02-How-Do-Business-Logic-Vulnerabilities-Arise.md
+│   ├── 03-Impact-of-Business-Logic-Vulnerabilities.md
+│   └── 04-How-to-Prevent-Business-Logic-Vulnerabilities.md
 │
-└── Prevention/
-    └── README.md
+└── Labs/
+    ├── README.md
+    │
+    ├── Lab - 01/
+    │   ├── README.md
+    │   └── screenshots/
+    │
+    └── Lab - 02/
+        ├── README.md
+        └── screenshots/
 ```
-
-## 🧪 Practical Labs
-
-This section contains my practical lab exercises, including vulnerability analysis, exploitation methodology, observations, and screenshots.
-
-| No. | Lab         | Status |
-| :-: | ----------- | :----: |
-|  01 | Coming Soon |    ⏳   |
-
-## 🛡️ Prevention
-
-Understanding how to exploit business logic vulnerabilities is only one part of application security. This repository will also cover prevention strategies, including:
-
-- Server-side validation of business rules.
-- Proper enforcement of application workflows.
-- Robust authorization and access control.
-- Secure handling of user-controlled input.
-- Rate limiting and abuse prevention.
-- Validation of transactions and state transitions.
-
-## 📚 Learning Resources
-
-- [OWASP Web Security Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
-- [OWASP Application Security Verification Standard](https://owasp.org/www-project-application-security-verification-standard/)
-- [PortSwigger Web Security Academy](https://portswigger.net/web-security)
-
-## ⚠️ Disclaimer
-
-This repository is intended strictly for educational purposes and authorized security testing. All practical exercises are conducted in designated security labs and controlled environments.
 
 ---
 
-\<p align="center">
-&#x20; \<b>Understand the logic. Identify the flaw. Break the assumptions. Secure the application.\</b>
-\</p>
+## ⚠️ Disclaimer
+
+This repository is intended strictly for educational purposes and authorized security testing. All practical exercises are conducted within designated security labs and controlled environments.
+
+---
+
+<p align="center">
+  <b>Understand the logic. Identify the flaw. Challenge the assumptions. Secure the application.</b>
+</p>
