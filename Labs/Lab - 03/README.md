@@ -8,21 +8,17 @@
 
 ## 📌 Lab Overview
 
-This lab demonstrates a low-level business logic vulnerability caused by improper handling of numeric values in an application's purchasing workflow.
+This lab demonstrates a low-level business logic vulnerability involving improper handling of accumulated numeric values in an application's purchasing workflow.
 
-The application allows users to modify product quantities, but it restricts the quantity submitted in an individual request to a maximum of 99.
+The application restricts the quantity submitted in an individual request to a maximum of 99. However, it does not adequately handle the cumulative effect of repeatedly submitting these requests.
 
-However, this restriction does not adequately protect the application against repeated requests.
+By leveraging **Burp Suite Intruder**, I repeatedly submitted requests containing the maximum allowed quantity until the application's purchasing calculations produced negative values due to numeric overflow.
 
-By repeatedly submitting requests with a quantity of 99 using **Burp Suite Intruder**, I was able to push the accumulated quantity beyond its expected numeric range.
-
-Eventually, the application started calculating negative cart totals.
-
-By manipulating the resulting cart total and adding another product, I was able to bring the final purchase amount within my available store credit.
+I then experimented with the resulting cart total and introduced another product to bring the final purchase amount within the available store credit.
 
 ### 🎯 Lab Objective
 
-Purchase the **Lightweight "l33t" Leather Jacket** by exploiting the low-level logic flaw in the application's purchasing workflow.
+Purchase the **Lightweight "l33t" Leather Jacket** by exploiting the low-level logic flaw.
 
 **Credentials:**
 
@@ -32,58 +28,17 @@ Purchase the **Lightweight "l33t" Leather Jacket** by exploiting the low-level l
 
 ---
 
-## 🧠 1. Understanding the Vulnerability
-
-The application allows users to add products to their shopping cart by submitting a quantity parameter.
-
-However, it restricts the quantity submitted in an individual request to a maximum of 99.
-
-Initially, this restriction appears reasonable because users cannot directly submit extremely large quantities through a single request.
-
-However, the application fails to properly handle the cumulative effect of repeated requests.
-
-By repeatedly submitting the maximum allowed quantity, it is possible to push the accumulated value beyond the expected numeric range.
-
-This eventually causes an overflow, resulting in unexpected negative values in the application's purchasing calculations.
-
-### What Makes This Different?
-
-In a normal quantity manipulation vulnerability, an attacker submits an invalid quantity directly, such as `-10`.
-
-In this lab, the application restricts individual quantity values.
-
-Instead, the vulnerability is exploited by repeatedly submitting valid quantities until the accumulated value exceeds the application's numeric limits.
-
----
-
-## 🔍 2. Initial Investigation
+## 🔍 1. Initial Investigation
 
 I started by logging into the application using the provided credentials.
 
-I navigated to the product catalog and identified the Lightweight "l33t" Leather Jacket.
+I identified the Lightweight "l33t" Leather Jacket, priced at **$1,337.00**, while my available store credit was only **$100.00**.
 
-The jacket was priced at **$1,337.00**, while my available store credit was only **$100.00**.
+I added the product to the shopping cart and inspected the HTTP request responsible for adding products.
 
-I added the jacket to the shopping cart and inspected the quantity functionality.
+### Identifying the Cart Request
 
-### Initial Observations
-
-- The product quantity could be modified through the cart functionality.
-- The application accepted quantity values up to 99 in an individual request.
-- Three-digit quantities were not accepted.
-- Directly submitting a quantity greater than 99 was not a viable approach.
-
-This suggested that the application enforced a per-request quantity restriction.
-
-However, I wanted to investigate whether the application also enforced a maximum accumulated quantity.
-
----
-
-## ⚔️ 3. Identifying the Vulnerable Parameter
-
-I intercepted the cart request using Burp Suite.
-
-The application used the following POST request:
+The application generated the following POST request:
 
 ```http
 POST /cart HTTP/2
@@ -98,37 +53,35 @@ The important parameter was:
 quantity=1
 ```
 
-This parameter controls the number of units added to the shopping cart.
+This parameter controlled the number of products added to the shopping cart.
 
-### 📸 Original HTTP Request
+### Original HTTP Request
 
-![Original cart request](screenshots/benign_request.png)
+The following screenshot shows the normal cart request intercepted using Burp Suite.
 
-I sent the request to Burp Repeater and confirmed that the quantity could be modified.
+![Original HTTP request](screenshots/benign_request.png)
 
-I then tested the maximum quantity accepted by the application.
+I initially tested the quantity parameter using Burp Repeater.
 
-The following screenshot shows the cart containing a large quantity of the jacket.
+I discovered that the application restricted the quantity submitted in an individual request to a maximum of **99**.
 
-### 📸 Maximum Quantity
+Submitting a three-digit quantity was not accepted.
 
-![Maximum quantity in shopping cart](screenshots/under_100.png)
-
-> **Observation:** The application restricted the quantity submitted in an individual request, but I needed to investigate whether repeated requests could bypass this restriction.
+This meant that directly manipulating the quantity parameter was insufficient. I needed to investigate whether repeatedly submitting the maximum allowed quantity would affect the application's accumulated cart quantity.
 
 ---
 
-## 🚀 4. Exploitation Using Burp Intruder
+## ⚔️ 2. Exploitation Using Burp Suite Intruder
 
-Since the application accepted a maximum quantity of 99 per request, I decided to automate repeated requests using **Burp Suite Intruder**.
+Instead of manually submitting the same request repeatedly, I decided to automate the process using **Burp Suite Intruder**.
 
-Instead of manually sending the same request hundreds of times, I configured Intruder to repeatedly submit the maximum allowed quantity.
+My objective was to continuously submit the maximum accepted quantity of 99 and observe how the application handled the accumulated value.
 
 ### Step 1: Configure the Intruder Request
 
 I sent the intercepted cart request to Burp Intruder.
 
-The request body contained:
+The modified request body contained:
 
 ```http
 productId=1&redir=PRODUCT&quantity=99
@@ -138,20 +91,25 @@ I selected the **Sniper** attack type.
 
 For the payload configuration, I selected:
 
-- **Payload type:** Null payloads
-- **Payload generation:** Continue indefinitely
+| Configuration | Value |
+|---|---|
+| Payload Type | Null payloads |
+| Payload Generation | Continue indefinitely |
+| Payload Positions | No payload positions |
 
-This configuration allowed Burp Intruder to repeatedly send the same request without modifying its contents.
+The Null payload configuration allowed Intruder to repeatedly send the same request without modifying the request body.
 
-### 📸 Initial Intruder Configuration
+### Intruder Payload Configuration
 
-![Burp Intruder initial configuration](screenshots/intruder_initial.png)
+![Burp Intruder payload configuration before starting the attack](screenshots/intruder_initial.png)
 
 ### Step 2: Configure the Resource Pool
 
-I configured a custom resource pool to control how the requests were executed.
+By default, Burp Intruder was configured to send up to 10 concurrent requests using the default resource pool.
 
-The important configuration was:
+However, I wanted the requests to be processed one at a time so that I could observe the changes in the cart more consistently.
+
+I created a custom resource pool with the following configuration:
 
 | Setting | Value |
 |---|---|
@@ -159,127 +117,131 @@ The important configuration was:
 | Maximum Concurrent Requests | 1 |
 | Delay Between Requests | Disabled |
 
-I set the maximum concurrent requests to `1` to ensure that the requests were processed sequentially.
+Setting the maximum concurrent requests to `1` ensured that Intruder sent requests sequentially rather than processing multiple requests concurrently.
 
-This made it easier to observe how repeated requests affected the shopping cart.
+### Resource Pool Configuration
 
-### 📸 Resource Pool Configuration
+![Burp Suite custom resource pool configuration](screenshots/resource_pool.png)
 
-![Burp Intruder resource pool configuration](screenshots/resource_pool.png)
+### Step 3: Execute the Intruder Attack
 
-### Step 3: Start the Intruder Attack
+After configuring the payload and resource pool, I started the attack.
 
-After configuring the request and resource pool, I started the Intruder attack.
-
-Burp Intruder continuously submitted the request with:
+Burp Intruder repeatedly submitted the following request:
 
 ```http
-quantity=99
+POST /cart HTTP/2
+
+productId=1&redir=PRODUCT&quantity=99
 ```
 
-The application responded to the requests with HTTP `302 Found` responses.
+The application responded with HTTP `302 Found` responses, indicating that the requests were being processed and redirected.
 
-The requests were accepted, and the shopping cart quantity continued to change.
+I allowed the attack to continue while monitoring the accumulated quantity and the resulting cart calculations.
 
-### 📸 Intruder Attack Results
+### Intruder Attack in Progress
 
 ![Burp Intruder attack results](screenshots/intruder_attack.png)
 
 ---
 
-## 📉 5. Observing the Numeric Overflow
+## 📉 3. Observing the Numeric Overflow
 
-As the requests continued, I monitored the shopping cart to observe how the accumulated quantity affected the total price.
+As the requests continued, the accumulated product quantity increased.
 
-Initially, the cart displayed positive values.
+Initially, the application calculated the cart total normally.
 
-However, after enough repeated requests, the calculated total eventually became negative.
+However, after enough repeated requests, the accumulated numeric value exceeded the application's expected range.
 
-This was the important observation.
+This caused the purchasing calculation to overflow, resulting in an unexpected negative cart total.
 
-The application was no longer handling the accumulated quantity correctly, and the resulting financial calculation was producing unintended values.
+### Negative Total After Repeated Requests
 
-### Observed Progression
+After approximately 160 repeated requests, the application started displaying a negative cart total.
 
-| Stage | Observation |
-|---|---|
-| Initial requests | Quantity increased normally. |
-| Repeated requests | Accumulated quantity continued increasing. |
-| Near the numeric limit | Cart calculations approached unexpected values. |
-| Overflow | The calculated cart total became negative. |
-| Further testing | The negative total continued changing as more requests were processed. |
+The following screenshot captures the resulting behaviour:
 
-### 📸 Cart Near the Numeric Limit
+![Cart displaying a negative total after repeated requests](screenshots/after_reaching_max_it_turns_to_negative.png)
 
-![Cart approaching the numeric limit](screenshots/it's_near_0.png)
-
-After continuing the repeated requests, the cart eventually displayed a negative total.
-
-### 📸 Negative Total After Repeated Requests
-
-![Cart displaying a negative total](screenshots/after_reaching_max_it_turns_to_negative.png)
-
-At this stage, the cart displayed a negative total of approximately:
+The displayed total was:
 
 ```text
 -$21,373,166.96
 ```
 
-This demonstrated that the application was not correctly handling the accumulated numeric value.
+This was the first major indication that the application's accumulated quantity and purchasing calculations were not being handled correctly.
 
-> **Finding:** The application accepted repeated quantity updates without properly enforcing an upper bound on the accumulated cart quantity. The resulting numeric overflow affected the purchasing calculations.
+**Observation:** Although individual requests were restricted to a quantity of 99, repeatedly submitting those requests allowed the accumulated value to exceed the expected numeric range.
 
 ---
 
-## 🧮 6. Bringing the Total Within the Available Credit
+## 🧮 4. Fine-Tuning the Cart Total
 
-After successfully producing a negative cart total, I needed to adjust the amount to satisfy the lab objective.
+Generating a negative total was only the first part of the exploitation.
 
-The application provided an initial store credit of $100.
-
-However, the checkout process required the final purchase amount to be within the available credit.
-
-The negative total alone was not sufficient because the application would not accept an invalid negative purchase amount.
-
-I therefore needed to bring the total into the range:
+The application provided $100 in store credit, meaning I needed to manipulate the final cart total so that it was:
 
 ```text
-$0 < Final Total < $100
+$0 < Final Total <= $100
 ```
 
-### Step 1: Adjust the Existing Quantity
+A very large negative total was not sufficient to complete the purchase.
 
-I continued experimenting with the number of repeated requests.
+I therefore continued experimenting with the number of repeated requests.
 
-I observed how the cart total changed as the accumulated quantity changed.
+### Step 1: Adjust the Number of Requests
 
-After approximately 155 repeated requests in one of my testing stages, the cart displayed:
+I continued testing different request counts to understand how the accumulated quantity affected the resulting cart total.
+
+After approximately 155 requests in a subsequent testing stage, the cart displayed:
 
 ```text
 -$724,538.96
 ```
 
-I used the observed cart values to estimate how many additional requests were required to bring the total closer to zero.
-
-### 📸 Cart After 155 Repeated Requests
+### Cart After 155 Repeated Requests
 
 ![Cart after 155 repeated requests](screenshots/after_155_times.png)
 
-### Step 2: Add Another Product
+This gave me another reference point for understanding how the total changed as more requests were submitted.
 
-Once the jacket's cart calculation had been manipulated, I added another product to adjust the final purchase amount.
+I continued adjusting the request count to bring the negative value closer to zero.
 
-I used **Baby Minding Shoes**, priced at $54.73.
+### Step 2: Bring the Total Closer to Zero
 
-By adding multiple units of this product, I was able to increase the cart total.
+After further adjustments, I reached a point where the cart displayed:
 
-The objective was to bring the final amount into the available store credit without losing the jacket from the cart.
+```text
+-$1,221.96
+```
 
-### 📸 Adjusting the Cart Total
+### Cart Near Zero
 
-![Final cart total within the available credit](screenshots/under_100.png)
+![Cart displaying a negative total close to zero](screenshots/it's_near_0.png)
 
-The final cart displayed:
+At this stage, the jacket was still present in the cart.
+
+However, the total remained negative.
+
+I needed to increase the cart total without introducing another excessively large value.
+
+---
+
+## 🛒 5. Adjusting the Total Using Another Product
+
+To bring the final purchase amount within the available store credit, I introduced another product into the shopping cart.
+
+I selected **Baby Minding Shoes**, priced at $54.73.
+
+I added 23 units of this product.
+
+This increased the cart total and brought it within the available $100 store credit.
+
+### Final Shopping Cart
+
+![Final shopping cart with the jacket and Baby Minding Shoes](screenshots/under_100.png)
+
+The final cart contained:
 
 | Product | Price | Quantity |
 |---|---:|---:|
@@ -288,11 +250,11 @@ The final cart displayed:
 
 **Final Cart Total: $36.83**
 
-The amount was now within my available $100 store credit.
+The application now displayed a valid positive purchase amount within the available store credit.
 
 ---
 
-## 🛒 7. Completing the Purchase
+## ✅ 6. Completing the Purchase
 
 After successfully manipulating the cart total, I proceeded with the checkout process.
 
@@ -300,77 +262,27 @@ The application accepted the final amount because it was within the available st
 
 I placed the order successfully.
 
-The application confirmed the purchase and displayed the successful lab completion message.
+The application confirmed the purchase, and the lab displayed:
 
-> **Congratulations! The lab was successfully solved.**
+**Congratulations, you solved the lab!**
 
----
-
-## 🔄 8. Complete Exploitation Flow
-
-The overall attack can be understood through the following sequence:
-
-```text
-Attacker logs into the application
-              |
-              v
-      Identifies the quantity parameter
-              |
-              v
-      Discovers the maximum quantity of 99
-              |
-              v
-      Intercepts the POST /cart request
-              |
-              v
-      Sends the request to Burp Intruder
-              |
-              v
-      Configures Null Payloads
-              |
-              v
-      Repeatedly submits quantity=99
-              |
-              v
-      Accumulated quantity exceeds
-      the expected numeric range
-              |
-              v
-      Numeric overflow occurs
-              |
-              v
-      Cart calculation becomes negative
-              |
-              v
-      Adjusts the cart using another product
-              |
-              v
-      Final total becomes $36.83
-              |
-              v
-      Places the order successfully
-              |
-              v
-            LAB SOLVED
-```
+The lab was successfully completed.
 
 ---
 
-## 🔬 9. Root Cause Analysis
+## 🔬 7. Root Cause Analysis
 
-The root cause of this vulnerability is improper handling of accumulated numeric values in the application's purchasing workflow.
+The root cause of this vulnerability was improper handling of accumulated numeric values in the application's purchasing workflow.
 
-Although the application restricts the quantity submitted in an individual request, it does not adequately enforce a maximum accumulated quantity.
+Although the application restricted individual quantity submissions to a maximum of 99, it failed to adequately validate the accumulated quantity across repeated requests.
 
-Repeated requests allow the accumulated value to exceed the expected numeric range.
+As a result, the accumulated value exceeded the expected numeric range and caused an overflow in the purchasing calculations.
 
-This results in numeric overflow, which affects the application's cart calculations and produces unintended negative totals.
-
-The application should enforce quantity limits across the entire cart, rather than validating only individual requests.
+The application should have enforced appropriate limits on the accumulated quantity and validated the resulting financial calculations before processing the transaction.
 
 ---
 
-## 💥 10. Security Impact
+## 💥 8. Security Impact
 
 If this vulnerability existed in a real-world e-commerce application, an attacker could potentially:
 
@@ -381,54 +293,52 @@ If this vulnerability existed in a real-world e-commerce application, an attacke
 - Purchase expensive products for unintended amounts.
 - Cause financial losses to the business.
 
-The actual impact would depend on the application's numeric handling, transaction processing, and additional validation mechanisms.
+The actual impact would depend on the application's numeric handling and transaction validation mechanisms.
 
 ---
 
-## 🛡️ 11. Mitigation
+## 🛡️ 9. Mitigation
 
 Recommended security measures include:
 
-1. **Enforce Maximum Accumulated Quantities:** Validate the total quantity of each product in the cart, not just the quantity submitted in an individual request.
+1. **Validate accumulated quantities:** Enforce maximum product quantities across the entire shopping cart, not just individual requests.
 
-2. **Use Appropriate Numeric Data Types:** Select numeric types with sufficient range for the application's requirements.
+2. **Prevent numeric overflow:** Use appropriate numeric data types and validate arithmetic operations before processing them.
 
-3. **Prevent Integer Overflow:** Check arithmetic operations before processing them and reject values that exceed supported numeric limits.
+3. **Validate financial calculations:** Recalculate product subtotals and cart totals using trusted server-side values.
 
-4. **Validate Cart Totals:** Recalculate product subtotals and the overall cart total using trusted server-side values.
+4. **Enforce transaction constraints:** Reject negative totals and invalid purchase amounts before checkout.
 
-5. **Enforce Transaction Constraints:** Reject negative totals and invalid purchase amounts before checkout.
+5. **Implement request abuse prevention:** Monitor repeated requests and apply appropriate rate limiting.
 
-6. **Implement Abuse Prevention:** Monitor repeated requests and apply appropriate rate limiting where necessary.
-
-> **Important:** Restricting the quantity in a single HTTP request is not sufficient. The application must also validate the accumulated state and all resulting financial calculations.
+6. **Validate server-side state:** Never rely exclusively on individual request validation when the application maintains accumulated transaction state.
 
 ---
 
-## 💡 12. Key Learnings
+## 💡 10. Key Learnings
 
-- A per-request quantity restriction does not guarantee that the accumulated quantity is safe.
+- Restricting individual input values does not guarantee that accumulated values are safe.
 - Repeated valid requests can expose weaknesses in application state management.
-- Numeric overflow can produce unexpected negative values.
+- Numeric overflow can result in unexpected negative financial calculations.
 - Burp Intruder can automate repeated HTTP requests.
-- Resource pools can control request concurrency.
 - Null payloads can be used to repeatedly submit an unchanged request.
+- Resource pools help control request concurrency.
 - Shopping cart calculations must be validated on the server side.
-- Financial calculations should never rely on unchecked user-controlled values.
+- Financial transactions must be protected against unexpected numeric values.
 
 ---
 
-## 📝 13. Final Takeaway
+## 📝 11. Final Takeaway
 
-This lab demonstrated how a low-level logic flaw can emerge from improper handling of accumulated numeric values.
+This lab demonstrated how a seemingly reasonable input restriction can become ineffective when the application fails to validate accumulated values.
 
-The application restricted individual quantity submissions to 99, but repeated requests allowed the accumulated quantity to exceed the expected numeric range.
+The application restricted individual quantity submissions to 99, but repeatedly submitting valid requests allowed the accumulated quantity to exceed the expected numeric range.
 
-This eventually caused the cart calculations to produce negative values.
+This eventually caused the purchasing calculations to produce negative values.
 
-By manipulating the resulting cart total and adding another product, I was able to bring the purchase amount within my available store credit and successfully complete the order.
+By carefully adjusting the accumulated quantity and introducing another product, I was able to bring the final purchase amount within my available store credit and successfully purchase the Lightweight "l33t" Leather Jacket.
 
-**The key lesson: Validating individual requests is not enough. Always validate accumulated application state and protect financial calculations against numeric overflow.**
+**The key lesson: Validating individual requests is not enough. Applications must also validate accumulated state and protect financial calculations against numeric overflow.**
 
 ---
 
@@ -441,6 +351,6 @@ By manipulating the resulting cart total and adding another product, I was able 
 
 ---
 
-## 🏷️ Tags
-
-`Business Logic` `Low-level Logic Flaw` `Numeric Overflow` `Integer Overflow` `Burp Suite` `Burp Intruder` `Input Validation` `Web Security` `PortSwigger`
+<p align="center">
+  <b>Understand the logic. Identify the flaw. Challenge the assumptions. Secure the application.</b>
+</p>
