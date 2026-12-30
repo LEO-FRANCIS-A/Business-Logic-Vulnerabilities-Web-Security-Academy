@@ -26,9 +26,9 @@ The repository serves as a structured learning resource, connecting theoretical 
 
 | Metric | Progress |
 |:---|:---:|
-| Total Labs Completed | 02 |
-| Apprentice | 02 |
-| Practitioner | 00 |
+| Total Labs Completed | 07 |
+| Apprentice | 03 |
+| Practitioner | 04 |
 | Expert | 00 |
 | Overall Status | 🟡 In Progress |
 
