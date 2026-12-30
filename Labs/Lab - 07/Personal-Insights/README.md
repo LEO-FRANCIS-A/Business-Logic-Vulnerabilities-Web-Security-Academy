@@ -9,7 +9,7 @@
 > - **Status:** Solved
 > - **Tools:** Burp Suite, Burp Repeater
 
-## 1. What I Was Trying to Achieve
+## 1. Lab Objective
 
 The objective of this lab was to purchase the **Lightweight l33t leather jacket**, which cost $1,337.
 
