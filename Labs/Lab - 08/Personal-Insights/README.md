@@ -10,106 +10,86 @@
 
 ## 1. Lab Objective
 
-The objective of this lab was to exploit a weakness in the application's authentication workflow, access the administrator account, and delete the user `carlos`.
+The objective of this lab was to exploit a weakness in the application's authentication workflow, access the administrative panel, and delete the user `carlos`.
 
 The lab provided the following credentials:
 
-```
+```text
 Username: wiener
 Password: peter
 ```
 
-My initial approach was to understand how the application handled authentication and how it assigned roles to authenticated users.
-
-## 2. Initial Investigation
+## 2. My Approach
 
 I started by logging into the application using the credentials provided by the lab.
 
-After submitting the username and password, I noticed something interesting.
+After submitting the credentials, I noticed that the application did not directly redirect me to the authenticated interface.
 
-Instead of directly redirecting me to the authenticated application interface, the application displayed another page called **Role Selector**.
-
-This page required me to select a role before proceeding.
+Instead, it displayed a page called **Role Selector**, where I had to choose a role before proceeding.
 
 The available roles were:
 
 - User
 - Content Author
 
-There was no administrator option available.
+There was no administrator option.
 
-This made me curious about how the application handled role assignment during authentication.
+This made me curious about how the application was handling role assignment during the authentication process.
 
-## 3. Understanding the Authentication Workflow
+### Understanding the Workflow
 
-I started investigating the HTTP requests using Burp Suite.
+I opened Burp Suite and started observing the requests generated during login.
 
-After submitting my credentials, I observed that authentication involved multiple requests rather than a single login operation.
+I noticed that authentication involved multiple requests.
 
-The workflow looked something like this:
+The workflow looked like this:
 
+```text
+POST /login
+     |
+     v
+GET /role-selector
+     |
+     v
+POST /role-selector
+     |
+     v
+Authenticated Interface
 ```
-1. POST /login
-       |
-       v
-2. GET /role-selector
-       |
-       v
-3. POST /role-selector
-       |
-       v
-4. Access Authenticated Interface
-```
 
-The requests had the following responsibilities:
+So, the application was not simply validating the username and password. It also required another step where the user had to select a role.
 
-| Request          | Method | Purpose                      |
-| ---------------- | ------ | ---------------------------- |
-| `/login`         | POST   | Submit login credentials     |
-| `/role-selector` | GET    | Load the role-selection page |
-| `/role-selector` | POST   | Submit the selected role     |
+I wanted to understand whether the application was actually enforcing this sequence on the server side.
 
-After submitting my credentials, I forwarded the login request through Burp Suite.
-
-The application then generated the request to retrieve the role-selection page.
-
-At this point, I understood that the application had an additional authentication stage before allowing me to proceed.
-
-## 4. My Initial Attempts
+### My Initial Attempts
 
 Initially, I thought the vulnerability might be related to manipulating the role parameter.
 
-Since the role-selection page only provided two options, User and Content Author, I wanted to check whether I could directly modify the role value through Burp Suite Repeater.
+Since the role selector only provided two options, I wanted to check whether I could modify the value directly using Burp Suite Repeater.
 
-I tried changing the user parameter to values such as:
+I tried changing the user parameter to:
 
-```
+```http
 user=admin
 ```
 
-and:
+I also tried:
 
-```
+```http
 user=administrator
 ```
 
-However, neither attempt worked.
+But neither attempt worked.
 
 The application did not grant me administrator privileges through these modifications.
 
-This made me think that the application was validating the role selection rather than blindly accepting arbitrary values supplied by the client.
+So, instead of continuing to manipulate the role value, I changed my approach.
 
-At this point, I changed my approach.
+### What If I Skip the Role Selection?
 
-Instead of continuing to manipulate the role parameter, I started thinking about the authentication workflow itself.
+I went back to the authentication workflow and looked at the sequence of requests again.
 
-## 5. The Important Question: What If I Skip Role Selection?
-
-After understanding the sequence of authentication requests, I noticed something worth investigating.
-
-The application followed this sequence:
-
-```
+```text
 POST /login
      |
      v
@@ -126,108 +106,72 @@ I started thinking:
 
 **What happens if I don't even visit the role-selection page?**
 
-The application required me to select a role before proceeding, but I wanted to understand whether this requirement was actually enforced by the server.
+The application expected me to complete this stage before proceeding. But was that requirement actually being checked by the server?
 
-My assumption was that the application might have a flawed authentication state machine.
+I wanted to test what would happen if I interrupted the workflow before reaching the role-selection page.
 
-Perhaps it was not correctly validating the authentication state when the role-selection stage was interrupted.
+### Exploiting the Workflow
 
-This led me to investigate what would happen if I deliberately skipped that stage.
+To test this, I enabled Intercept in Burp Suite and logged in again using:
 
-## 6. Exploiting the Flawed State Machine
-
-To test my assumption, I used Burp Suite Proxy with interception enabled.
-
-### Step 1: Enable Intercept
-
-I enabled the Intercept option in Burp Suite.
-
-Then I returned to the login page and submitted the credentials:
-
-```
+```text
 wiener:peter
 ```
 
-### Step 2: Forward the Login Requests
+After submitting the credentials, Burp Suite intercepted the login request.
 
-After submitting the credentials, Burp Suite intercepted the POST request to `/login`.
+I forwarded the request and continued forwarding the subsequent requests until I reached:
 
-I forwarded the request.
-
-After forwarding it, I received the subsequent request associated with the role-selection stage.
-
-I forwarded the initial requests until Burp Suite intercepted:
-
-```
+```http
 GET /role-selector HTTP/2
 ```
 
-### Step 3: Drop the Role-Selection Request
+This was the important request.
 
-This was the important part.
+Instead of forwarding it, I decided to **drop the request**.
 
-Instead of forwarding the GET request to `/role-selector`, I decided to drop it.
+I wanted to see how the application would behave if the role-selection stage was never loaded.
 
-I wanted to see how the application would behave if the role-selection page was never loaded.
-
-My main question was:
-
-**Where would the application lead me if I interrupted the role-selection stage?**
-
-Would it deny access because I had not selected a role, or would it transition into some unexpected authentication state?
-
-### Step 4: Reload the Application
-
-After dropping the role-selection request, I reloaded the application's homepage.
+So, I dropped the request and reloaded the application's homepage.
 
 Interestingly, the application allowed me to access the administrative interface.
 
-I had successfully bypassed the expected role-selection stage.
-
 This was the breakthrough.
 
-Instead of requiring me to complete the entire authentication workflow, the application allowed access after the intermediate request was dropped.
+I had not completed the expected role-selection process, but the application still allowed me to proceed to the administrative functionality.
 
-## 7. Accessing the Administrative Panel
+### Accessing the Admin Panel
 
-After bypassing the role-selection stage, I accessed the administrative panel.
+After reaching the administrative interface, I navigated to the user-management section.
 
-I then navigated to the user-management section.
+The interface displayed the registered users, including:
 
-The administrative interface displayed the registered users, including the target account:
-
-```
+```text
 wiener
 carlos
 ```
 
 Since the objective was to delete `carlos`, I used the available administrative functionality to delete the account.
 
-## 8. Lab Completion
+The application confirmed that the user had been deleted successfully.
 
-After deleting the user `carlos`, the application displayed the following confirmation:
-
-```
+```text
 User deleted successfully!
 ```
 
-The target account was no longer present in the user list, and PortSwigger displayed the successful lab completion message.
+**THE LAB WAS SOLVED**
 
-> [!SUCCESS] Lab Solved
->
-> Successfully bypassed the role-selection stage and accessed administrative functionality to delete `carlos`.
+## 3. Understanding the Vulnerability
 
-## 9. What I Understood About the Vulnerability
+The interesting part of this lab was that my initial approach was focused on manipulating the role parameter.
 
-The interesting part of this lab was that the vulnerability was not necessarily in the role parameter itself.
+But that was not what worked.
 
-My initial attempts to manipulate the role parameter failed.
+The actual weakness I exploited was in the way the application handled the authentication workflow.
 
-The actual weakness was in how the application managed its authentication states.
+The application expected the user to follow a particular sequence:
 
-The application expected users to follow a particular sequence:
-
-```
+```text
 Login
   |
   v
@@ -237,121 +181,117 @@ Credentials Validated
 Role Selection
   |
   v
-Authenticated Session
+Authenticated Interface
 ```
 
-However, when I dropped the role-selection request, the application did not handle the interrupted workflow correctly.
+However, when I dropped the request responsible for loading the role-selection page, the application still allowed me to access administrative functionality.
 
-It allowed me to access the administrative interface without completing the expected role-selection stage.
+This suggests that the application was not correctly enforcing the expected authentication state before granting access.
 
-This indicates that the application did not properly enforce the required state transitions before granting access to protected functionality.
+In other words, the application appeared to rely on the expected request sequence rather than independently verifying that the required authentication stages had been completed.
 
-### My Initial Assumption vs. What Actually Worked
+### My Initial Approach vs. What Worked
 
-| My Initial Approach                                    | What Actually Worked                         |
-| ------------------------------------------------------ | -------------------------------------------- |
-| Manipulate the role parameter                          | Interrupt the authentication workflow        |
-| Try `user=admin`                                       | Drop the GET `/role-selector` request        |
-| Try `user=administrator`                               | Reload the application homepage              |
+| Initial Approach | What Worked |
+|---|---|
+| Manipulate the role parameter | Interrupt the authentication workflow |
+| Try `user=admin` | Drop the `GET /role-selector` request |
+| Try `user=administrator` | Reload the application homepage |
 | Expect the application to accept an administrator role | Observe the unexpected administrative access |
 
-The important difference was that I stopped focusing on the role value and started investigating the application's authentication state.
+The important difference was that I stopped focusing on the role value and started investigating the workflow itself.
 
-## 10. Root Cause Analysis
+## 4. Root Cause
 
-The root cause was insufficient enforcement of authentication state transitions.
+The underlying issue was insufficient enforcement of the application's authentication state transitions.
 
-The application implemented authentication as a multi-stage process but did not correctly validate whether the required stages had been completed before granting access.
+The application implemented authentication as a multi-stage process, but it did not correctly handle the situation where an intermediate stage was skipped.
 
-It appeared to rely on the assumption that:
-
-> Users will always complete the role-selection stage after successfully submitting their login credentials.
-
-However, an attacker can interrupt this expected sequence by manipulating HTTP requests through an intercepting proxy.
-
-A secure authentication implementation should maintain explicit server-side states.
+A secure implementation should maintain explicit server-side authentication states.
 
 For example:
 
-```
+```text
 Unauthenticated
-       |
-       v
+      |
+      v
 Credentials Validated
-       |
-       v
+      |
+      v
 Role Selection Pending
-       |
-       v
-Role Selection Validated
-       |
-       v
+      |
+      v
+Role Selection Completed
+      |
+      v
 Fully Authenticated
-       |
-       v
+      |
+      v
 Authorization Checks
-       |
-       v
+      |
+      v
 Access Granted
 ```
 
-If the role-selection stage is skipped, the application should reject access to protected functionality.
+If the role-selection stage is skipped, the application should not treat the session as fully authenticated.
 
-It should never treat an incomplete authentication workflow as a fully authenticated and authorized session.
+Every protected endpoint should independently verify the user's authentication state and permissions before allowing access.
 
-## 11. Security Impact
+## 5. Security Impact
 
-Depending on the application's implementation, a flawed authentication state machine can result in:
+Depending on how the application handles authentication and authorization, this type of workflow weakness can lead to:
 
 - **Authentication Bypass:** An attacker may access protected functionality without completing the required authentication stages.
 - **Privilege Escalation:** An attacker may obtain privileges that should not be available to their account.
-- **Unauthorized Administrative Access:** Administrative interfaces may become accessible through unexpected authentication states.
-- **Unauthorized Account Management:** Attackers may gain the ability to modify or delete other users' accounts.
+- **Unauthorized Administrative Access:** Administrative functionality may become accessible through an unexpected authentication state.
+- **Unauthorized Account Management:** An attacker may gain the ability to modify or delete other users' accounts.
 
-In this lab, the demonstrated impact was unauthorized access to the administrative interface and the ability to delete the user `carlos`.
+In this lab, I was able to access the administrative interface and delete the user `carlos`.
 
-## 12. Mitigation
+## 6. Mitigation
 
 To prevent this type of vulnerability:
 
-1. **Enforce Server-Side State Transitions:** Every authentication stage must be validated on the server.
-2. **Validate Authentication Completion:** Protected endpoints must verify that all mandatory authentication stages have been completed.
-3. **Maintain Explicit Session States:** Use clearly defined states such as unauthenticated, credentials validated, role selection pending, and fully authenticated.
-4. **Reject Unexpected Transitions:** Requests that skip mandatory authentication stages should not be accepted.
-5. **Separate Authentication and Authorization:** Successfully validating credentials should not automatically grant administrative privileges.
+1. **Enforce Server-Side State Transitions:** The server must validate every mandatory stage of the authentication workflow.
+2. **Validate Authentication Completion:** Protected endpoints should verify that all required authentication stages have been completed.
+3. **Maintain Explicit Session States:** Keep track of whether a user is unauthenticated, has validated credentials, is waiting for role selection, or is fully authenticated.
+4. **Reject Unexpected Transitions:** Requests that skip mandatory stages should not be accepted.
+5. **Separate Authentication and Authorization:** Validating credentials should not automatically grant administrative privileges.
 6. **Apply Independent Authorization Checks:** Administrative endpoints must verify the user's actual permissions on every request.
-7. **Handle Incomplete Authentication Safely:** Interrupted authentication workflows should not result in elevated or unintended privileges.
 
-## 13. My Key Learnings
+## 7. My Key Learnings
 
-This lab taught me to look beyond individual parameters and investigate how the entire authentication workflow behaves.
+This lab taught me to look beyond individual parameters and investigate how the entire application workflow behaves.
 
 Initially, I tried manipulating the role parameter because I thought the vulnerability might be related to role assignment.
 
-However, after those attempts failed, I changed my approach.
+But those attempts failed.
 
-I started questioning whether the application actually required every authentication stage to be completed.
+Instead of continuing with the same approach, I went back and examined the sequence of authentication requests.
 
-That question eventually led me to the vulnerability.
+That led me to another question:
 
-A few important things I learned:
+**What happens if an expected authentication step never occurs?**
 
-- Authentication is not just about validating a username and password. It also involves managing the application's authentication state.
-- Applications must not assume that users will follow the intended sequence of requests.
-- Burp Suite Intercept allows me to forward, modify, and drop requests to investigate unexpected application behavior.
-- Dropping an intermediate request can reveal weaknesses in multi-stage authentication workflows.
+By dropping the role-selection request, I was able to identify the weakness in the application's workflow.
+
+A few things I learned from this lab:
+
+- Authentication is not just about validating a username and password. The application must also manage the authentication state correctly.
+- Applications should not assume that users will always follow the intended sequence of requests.
+- Burp Suite Intercept allows me to forward, modify, and drop requests to investigate unexpected application behaviour.
+- Skipping an intermediate request can reveal weaknesses in multi-stage workflows.
 - Authentication and authorization are separate security mechanisms.
-- Protected endpoints must independently validate the user's authentication state and permissions.
-- A failed parameter-manipulation attempt does not mean the entire functionality is secure. Sometimes the weakness exists in the workflow rather than the parameter.
+- A failed parameter-manipulation attempt does not mean the functionality is secure. Sometimes the weakness exists in the workflow itself.
 
 ### Final Takeaway
 
-**Authentication is not just about validating credentials; it is also about correctly managing the application's state throughout the entire authentication workflow.**
+The important thing I learned from this lab was to question whether the application actually enforces every step of its expected workflow.
 
-The most important thing I learned from this lab was to question what happens when an expected authentication step never occurs.
+Instead of only testing whether I could manipulate the role assigned to an account, I investigated what would happen if I skipped the stage responsible for role selection.
 
-Instead of only testing whether I could manipulate the role assigned to an account, I investigated whether I could bypass the stage responsible for assigning that role.
+As a penetration tester, I should investigate what happens when requests are skipped, interrupted, repeated, or accessed in an unexpected order.
 
-As a penetration tester, I should investigate what happens when authentication requests are skipped, interrupted, repeated, or accessed in an unexpected order.
+Sometimes, the vulnerability is not in an individual parameter or request. It exists in how the application handles the transitions between different stages of a workflow.
 
-Sometimes, the vulnerability is not in the individual authentication requests but in how the application handles transitions between them.
+**THE LAB WAS SOLVED**
