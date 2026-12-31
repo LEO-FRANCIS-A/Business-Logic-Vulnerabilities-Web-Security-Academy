@@ -311,18 +311,3 @@ My biggest learning from this lab was the importance of testing application work
 As a penetration tester, I should first understand the intended workflow and then challenge its assumptions by skipping steps, replaying requests, and accessing endpoints directly.
 
 Sometimes, the vulnerability is not in an individual endpoint but in how multiple endpoints interact with each other.
-
----
-
-## Related Topics
-
-- Business Logic Vulnerabilities
-- Insufficient Workflow Validation
-- State Machine Testing
-- HTTP Request Manipulation
-- Burp Suite
-- Burp Repeater
-- Payment Logic Flaws
-- Transaction Integrity
-
-#PortSwigger #BusinessLogicVulnerabilities #WorkflowValidation #BurpSuite #WebSecurity
