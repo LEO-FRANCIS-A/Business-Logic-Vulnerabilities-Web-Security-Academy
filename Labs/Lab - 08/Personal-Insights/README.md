@@ -355,18 +355,3 @@ Instead of only testing whether I could manipulate the role assigned to an accou
 As a penetration tester, I should investigate what happens when authentication requests are skipped, interrupted, repeated, or accessed in an unexpected order.
 
 Sometimes, the vulnerability is not in the individual authentication requests but in how the application handles transitions between them.
-
----
-
-## Related Notes
-
-- Authentication
-- Authentication Bypass
-- Broken Authentication
-- State Machine Vulnerabilities
-- Access Control
-- Privilege Escalation
-- Burp Suite
-- HTTP Request Manipulation
-
-#PortSwigger #Authentication #AuthenticationBypass #StateMachine #BurpSuite #WebSecurity
