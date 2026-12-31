@@ -3,7 +3,7 @@
 ## Lab Status
 
 - **Platform:** PortSwigger Web Security Academy
-- **Topic:** Authentication
+- **Topic:** Business Logic Vulnerabilities
 - **Difficulty:** Practitioner
 - **Status:** Solved
 - **Tools:** Burp Suite, Burp Proxy
