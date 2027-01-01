@@ -1,4 +1,4 @@
-# Lab: Flawed enforcement of business rules
+# Lab 09: Flawed enforcement of business rules
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-PortSwigger%20Web%20Security%20Academy-orange?style=for-the-badge" alt="Platform">
