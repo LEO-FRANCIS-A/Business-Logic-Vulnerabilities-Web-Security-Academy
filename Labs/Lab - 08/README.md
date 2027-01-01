@@ -1,4 +1,4 @@
-# Lab: Authentication bypass via flawed state machine
+# Lab 08: Authentication bypass via flawed state machine
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-PortSwigger%20Web%20Security%20Academy-orange?style=for-the-badge" alt="Platform">
